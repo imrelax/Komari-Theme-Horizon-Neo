@@ -532,7 +532,6 @@
         '<canvas class="ambient-layer" id="ambient" aria-hidden="true" hidden></canvas>' +
         '<header class="monitor-header" data-product="' + esc(T.productLabel) + '">' + headerInner() + '</header>' +
         '<main class="monitor-page" id="page"></main>' +
-        '<dialog class="gemini-modal node-details-modal monitor-surface-primary" id="modal" aria-labelledby="modal-title"></dialog>' +
       '</div>';
     var header = $('.monitor-header');
     var setH = function () { $('.monitor-app').style.setProperty('--monitor-header-height', header.offsetHeight + 'px'); };
@@ -623,9 +622,7 @@
       var card = e.target.closest && e.target.closest('.node-monitor-card');
       if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openModal(card.dataset.uuid); }
     });
-    var dlg = $('#modal');
-    dlg.addEventListener('close', function () { S.modal = null; dlg.innerHTML = ''; });
-    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    window.addEventListener('popstate', function () { renderRoute(); });
   }
 
   function onClick(e) {
@@ -644,7 +641,7 @@
     }
     var f = t.closest('[data-filter]');
     if (f) { var kind = f.dataset.filter, val = f.dataset.value; S.filter[kind] = S.filter[kind] === val ? '' : val; renderAll(); return; }
-    if (t.closest('[data-close]')) { $('#modal').close(); return; }
+    if (t.closest('[data-close]')) { closeDetails(); return; }
     var mm = t.closest('[data-metric]');
     if (mm && S.modal) { S.modal.metric = mm.dataset.metric; S.modal.hover = null; renderModalCharts(); return; }
     var rr = t.closest('[data-range]');
@@ -1388,7 +1385,7 @@
     fn();
     if (anchor && anchor.isConnected) { var d = anchor.getBoundingClientRect().top - before; if (Math.abs(d) >= 1) window.scrollBy(0, d); }
   }
-  function renderAll() { withAnchor(function () { renderStats(); renderFilters(); renderGrid(); }); if (S.modal) renderModalHead(); }
+  function renderAll() { withAnchor(function () { renderStats(); renderFilters(); renderGrid(); }); if (S.modal) { renderModalHead(); renderNodeDetails(); } }
 
   // ---------------------------------------------------------------
   // live data
@@ -1484,20 +1481,37 @@
   var SERIES_COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#dc2626'];
   var SERIES_DASH = ['', '6 3', '2 3', '8 3 2 3', '1 2', '10 4', '4 4', '12 3 3 3'];
 
-  function openModal(uuid) {
+  function renderRoute() {
+    var uuid = new URLSearchParams(location.search).get('node');
+    if (uuid && S.byId[uuid]) { if (!S.modal || S.modal.uuid !== uuid) openModal(uuid, false); return; }
+    if (S.modal) { S.modal = null; $('#page').innerHTML = dashboardMarkup(); cardCache = {}; renderAll(); return; }
+    $('#page').innerHTML = dashboardMarkup(); cardCache = {};
+    renderAll();
+  }
+  function closeDetails() {
+    var url = new URL(location.href); url.searchParams.delete('node');
+    history.pushState({}, '', url.pathname + url.search + url.hash);
+    S.modal = null; renderRoute(); window.scrollTo(0, 0);
+  }
+  function openModal(uuid, navigate) {
     var n = S.byId[uuid]; if (!n) return;
+    if (navigate !== false) {
+      var url = new URL(location.href); url.searchParams.set('node', uuid);
+      history.pushState({}, '', url.pathname + url.search + url.hash);
+    }
     S.modal = { uuid: uuid, metric: 'cpu', range: 1, prange: 1, records: null, probe: null, hover: null, phover: null, hiddenSeries: {}, loading: true,
       lossLines: S.T.showLossLines, connectGaps: S.T.connectGapsDefault, smooth: S.T.smoothProbesDefault, pmode: 'latency' };
-    var dlg = $('#modal');
-    dlg.innerHTML =
-      '<div class="modal-in"><header class="modal-head monitor-surface-primary" id="modal-head"></header>' +
+    var page = $('#page');
+    page.innerHTML = '<div class="container node-detail-page"><div class="node-detail-shell monitor-surface-primary">' +
+      '<header class="modal-head monitor-surface-primary" id="modal-head"></header>' +
       '<div class="modal-body">' +
+        '<section class="node-details-block" id="node-details"></section>' +
         '<section class="history monitor-surface-secondary" aria-busy="true" id="history"></section>' +
         '<section class="latency-probe-chart stack-3" id="probes" aria-labelledby="probe-h"></section>' +
         '<section class="stack-3"><div class="section-h"><h3>' + _t('Incident &amp; Heartbeat Log', '事件与心跳日志') + '</h3></div><div id="incident"></div></section>' +
-      '</div></div>';
-    renderModalHead(); renderModalCharts(); renderProbeChart(); renderIncident();
-    if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
+      '</div></div></div>';
+    renderModalHead(); renderNodeDetails(); renderModalCharts(); renderProbeChart(); renderIncident();
+    window.scrollTo(0, 0);
     setHistoryRange(1); setProbeRange(1);
   }
 
@@ -1506,20 +1520,62 @@
     var n = S.byId[m.uuid]; if (!n) return;
     var on = isOnline(m.uuid), parts = [];
     if (n.region) parts.push(flagImg(n.region) + ' ' + esc(regionLabel(n.region)));
-    if (n.group && S.T.showCardGroup) parts.push(esc(n.group));
     if (n.arch) parts.push(esc(n.arch));
-    setHTML($('#modal-head'),
+    var head = $('#modal-head'); if (!head) return;
+    setHTML(head,
       '<div class="modal-ident"><div class="modal-os monitor-chip">' + osIcon(n.os, true) + '</div><div style="min-width:0">' +
         '<div class="modal-title-row"><h2 id="modal-title">' + esc(n.name) + '</h2><span class="status-dot' + (on ? '' : ' off') + '" aria-label="' + (on ? _t('Online', '在线') : _t('Offline', '离线')) + '"></span></div>' +
         '<p class="modal-sub">' + parts.join(' · ') + '</p>' +
       '</div></div>' +
-      '<button type="button" data-close aria-label="' + _t('Close node details', '关闭节点详情') + '" class="modal-close monitor-control monitor-hover">' + icon('x') + '</button>');
+      '<button type="button" data-close aria-label="' + _t('Back to nodes', '返回节点列表') + '" class="detail-back monitor-control monitor-hover">' + icon('arrow-left') + '<span>' + _t('Back to nodes', '返回节点列表') + '</span></button>');
   }
   function renderIncident() {
     var n = S.byId[S.modal.uuid], html = '';
     if (n && n.public_remark) html += '<div class="remark monitor-surface-secondary" style="margin-bottom:12px">' + esc(n.public_remark) + '</div>';
     html += '<p class="log-empty monitor-surface-secondary">' + (isOnline(S.modal.uuid) ? _t('No public alert events', '暂无公开告警事件') : _t('Node is currently offline — last report ', '节点当前离线 — 最后上报 ') + lastSeen(S.modal.uuid)) + '</p>';
     setHTML($('#incident'), html);
+  }
+  function detailRow(label, value) { return '<div class="detail-row"><span>' + label + '</span><strong>' + value + '</strong></div>'; }
+  function renderNodeDetails() {
+    var m = S.modal; if (!m) return;
+    var n = S.byId[m.uuid]; if (!n) return;
+    var r = rep(m.uuid) || {}, cpu = r.cpu || {}, ram = r.ram || {}, disk = r.disk || {}, swap = r.swap || {};
+    var net = r.network || {}, load = r.load || {}, conn = r.connections || {};
+    var cores = num(cpu.cores) || num(n.cpu_cores), memT = num(ram.total) || num(n.mem_total), memU = num(ram.used);
+    var diskT = num(disk.total) || num(n.disk_total), diskU = num(disk.used), memPct = pct(memU, memT), diskPct = pct(diskU, diskT);
+    var rx = num(net.down), tx = num(net.up), netRate = rx + tx;
+    var cards = [
+      { label: _t('CPU usage', 'CPU 使用率'), value: fmtPct(num(cpu.usage)), sub: (cores || '—') + ' ' + _t('cores', '核处理器'), pct: num(cpu.usage), color: 'blue' },
+      { label: _t('Memory used', '内存用量'), value: bytesPrecise(memU), sub: bytesTotal(memT) + ' ' + _t('total', '总量'), pct: memPct, color: 'emerald' },
+      { label: _t('Disk used', '磁盘用量'), value: bytesPrecise(diskU), sub: bytesTotal(diskT) + ' ' + _t('total', '总量'), pct: diskPct, color: diskPct >= 80 ? 'red' : 'amber' },
+      { label: _t('Network rate', '网络速率'), value: speed(netRate), sub: '↓ ' + speed(rx) + '　↑ ' + speed(tx), pct: null, color: 'indigo' }
+    ];
+    var status = function (v) { return v >= 90 ? _t('Critical', '严重') : v >= 75 ? _t('High', '偏高') : _t('Normal', '正常'); };
+    var html = '<div class="detail-summary-grid">' + cards.map(function (c) {
+      return '<article class="detail-summary-card"><span class="detail-summary-label">' + c.label + '</span><strong class="detail-summary-value">' + c.value + '</strong><span class="detail-summary-sub">' + c.sub + '</span>' +
+        (c.pct == null ? '' : '<span class="detail-summary-status ' + c.color + '">' + fmtPct(c.pct) + ' · ' + status(c.pct) + '</span><div class="detail-summary-rail"><i class="' + c.color + '" style="width:' + clamp(c.pct, 0, 100) + '%"></i></div>') + '</article>';
+    }).join('') + '</div>';
+    var host = (n.region ? flagImg(n.region) + ' ' + esc(regionLabel(n.region)) + ' · ' : '') + esc(n.os || _t('Unknown OS', '未知系统')) + ' · ' + esc(n.arch || '—');
+    html += '<div class="detail-hostline">' + host + '</div><div class="detail-columns"><section><h3>' + _t('System &amp; hardware', '系统与硬件') + '</h3>' +
+      detailRow(_t('Processor', '处理器'), esc(n.cpu_name || cpu.name || '—')) +
+      detailRow(_t('Cores / architecture', '核心 / 架构'), esc((cores || '—') + ' / ' + (n.arch || cpu.arch || '—'))) +
+      detailRow(_t('Operating system', '操作系统'), esc(n.os || '—')) +
+      detailRow(_t('Kernel version', '内核版本'), esc(n.kernel_version || '—')) +
+      detailRow(_t('Virtualization', '虚拟化'), esc(n.virtualization || '—')) +
+      detailRow(_t('Physical memory', '物理内存'), bytesPrecise(memT)) +
+      detailRow(_t('Disk capacity', '磁盘容量'), bytesPrecise(diskT)) +
+      detailRow(_t('Swap', '交换空间'), bytesPrecise(num(swap.used)) + ' / ' + bytesPrecise(num(swap.total) || num(n.swap_total))) +
+      detailRow('GPU', esc(n.gpu_name || _t('Not reported', '未上报 GPU 信息'))) + '</section><section><h3>' + _t('Runtime &amp; connections', '运行与连接') + '</h3>' +
+      detailRow(_t('Uptime', '运行时间'), esc(uptime(r.uptime) || '—')) +
+      detailRow(_t('Load · 1 / 5 / 15 min', '负载 · 1 / 5 / 15 分钟'), [load.load1, load.load5, load.load15].map(function (v) { return num(v).toFixed(2); }).join(' / ')) +
+      detailRow(_t('Processes', '进程数'), r.process == null ? '—' : String(num(r.process))) +
+      detailRow('TCP / UDP', num(conn.tcp) + ' / ' + num(conn.udp)) +
+      detailRow(_t('Total uploaded', '累计上传'), bytesPrecise(num(net.totalUp))) +
+      detailRow(_t('Total downloaded', '累计下载'), bytesPrecise(num(net.totalDown))) +
+      detailRow(_t('Temperature', '温度'), r.temperature == null ? _t('Not reported', '未上报') : esc(String(r.temperature))) +
+      detailRow(_t('Group', '所属分组'), esc(n.group || _t('Ungrouped', '未分组'))) +
+      detailRow(_t('Tags', '标签'), esc(parseTags(n.tags).join(', ') || _t('Not set', '未设置'))) + '</section></div>';
+    setHTML($('#node-details'), html);
   }
   function lastSeen(uuid) { var r = rep(uuid), unk = _t('unknown', '未知'); if (!r || !r.updated_at) return unk; var d = new Date(r.updated_at); return isNaN(d) ? unk : dateTime(d); }
 
@@ -1848,7 +1904,7 @@
   var resizeT = null;
   window.addEventListener('resize', function () {
     clearTimeout(resizeT);
-    resizeT = setTimeout(function () { if (S.modal) { renderModalCharts(); renderProbeChart(); } }, 150);
+    resizeT = setTimeout(function () { if (S.modal) { renderNodeDetails(); renderModalCharts(); renderProbeChart(); } }, 150);
   });
 
   // ---------------------------------------------------------------
@@ -1871,7 +1927,7 @@
       return;
     }
     var sc = document.createElement('script');
-    sc.src = '/assets/manage.js?v=1.10.0';
+    sc.src = '/assets/manage.js?v=1.10.1';
     sc.onload = function () { window.KHorizonManage(page, KC); };
     sc.onerror = function () { page.innerHTML = '<div class="container"><div class="banner monitor-surface-primary">' + _t('Could not load manage.js', '无法加载 manage.js') + '</div></div>'; };
     document.head.appendChild(sc);
@@ -1904,11 +1960,8 @@
     if (new URLSearchParams(location.search).get('view') === 'theme-manage') { if (KC.onLang) KC.onLang(); return; }
     var page = $('#page');
     if (page && $('#grid')) {
-      var reopen = S.modal && S.modal.uuid;
-      if (reopen) $('#modal').close();
-      page.innerHTML = dashboardMarkup(); cardCache = {};
-      renderAll();
-      if (reopen) openModal(reopen);
+      if (S.modal) { renderModalHead(); renderNodeDetails(); renderModalCharts(); renderProbeChart(); renderIncident(); }
+      else { page.innerHTML = dashboardMarkup(); cardCache = {}; renderAll(); }
     }
   }
 
@@ -1936,6 +1989,8 @@
         if (manage) { connect(); loadTraffic(); openManage(); return; }
         $('#page').innerHTML = dashboardMarkup();
         renderAll();
+        var initialNode = new URLSearchParams(location.search).get('node');
+        if (initialNode && S.byId[initialNode]) openModal(initialNode, false);
         connect();
         loadPings();
         loadRates();

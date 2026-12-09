@@ -407,14 +407,13 @@ h1, h2, h3, p { font-size: inherit; font-weight: inherit; }
 .node-asset-summary[data-expiry-status="expired"] { color: var(--t-red); }
 
 /* ------------------------------------------------------------------
-   Modal
+   Node detail page
    ------------------------------------------------------------------ */
-.gemini-modal { position: fixed; inset: 0; margin: auto; max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; width: calc(100% - 2rem); max-width: 64rem; border-radius: 12px; border-width: 1px; border-style: solid; padding: 0; color: var(--t-body); box-shadow: var(--shadow-2xl); }
-.gemini-modal::backdrop { background: #0009; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.gemini-modal:not([open]) { display: none; }
-.modal-in { animation: modalIn .18s ease-out; }
-@keyframes modalIn { from { opacity: 0; transform: translateY(6px) scale(.99); } to { opacity: 1; transform: none; } }
-/* dialog lives outside .monitor-app in the top layer, so give it the token scope too */
+.node-detail-page { padding-top: 24px; padding-bottom: 48px; }
+.node-detail-shell { overflow: hidden; border: 1px solid var(--monitor-border); border-radius: 16px; box-shadow: var(--shadow-xl); }
+.detail-back { display: inline-flex; min-height: 36px; flex-shrink: 0; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--monitor-border); border-radius: 8px; padding: 0 12px; color: var(--t-soft); font-size: 12px; }
+.detail-back svg { width: 16px; height: 16px; }
+.detail-back:hover { color: var(--t-strong); border-color: var(--monitor-border-hover); }
 .modal-head { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom-width: 1px; border-bottom-style: solid; padding: 16px; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
 @media (min-width: 640px) { .modal-head { padding: 16px 24px; } }
 .modal-ident { display: flex; min-width: 0; align-items: center; gap: 12px; }
@@ -428,6 +427,29 @@ h1, h2, h3, p { font-size: inherit; font-weight: inherit; }
 .modal-close svg { width: 16px; height: 16px; }
 .modal-body { display: flex; flex-direction: column; gap: 24px; padding: 16px; }
 @media (min-width: 640px) { .modal-body { padding: 24px; } }
+.node-details-block { display: flex; flex-direction: column; gap: 20px; }
+.detail-summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 900px) { .detail-summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+.detail-summary-card { display: flex; min-width: 0; min-height: 148px; flex-direction: column; align-items: flex-start; border: 1px solid var(--monitor-border); border-radius: 14px; padding: 16px; background: var(--monitor-surface-3); }
+.detail-summary-label, .detail-summary-sub { color: var(--monitor-muted); font-size: 13px; }
+.detail-summary-value { margin-top: 12px; color: var(--t-strong); font-size: clamp(20px, 2vw, 28px); line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.detail-summary-status { margin-top: 10px; font-size: 12px; font-weight: 600; }
+.detail-summary-status.blue { color: var(--t-blue); }.detail-summary-status.emerald { color: var(--t-emerald); }.detail-summary-status.amber { color: var(--t-amber); }.detail-summary-status.red { color: var(--t-red); }
+.detail-summary-sub { margin-top: 7px; }
+.detail-summary-rail { width: 100%; height: 6px; margin-top: auto; padding-top: 14px; box-sizing: content-box; }
+.detail-summary-rail::after { position: absolute; }
+.detail-summary-rail { position: relative; }
+.detail-summary-rail:before { position: absolute; inset: 14px 0 0; border-radius: 99px; background: var(--monitor-control); content: ''; }
+.detail-summary-rail i { position: absolute; top: 14px; left: 0; z-index: 1; height: 6px; border-radius: 99px; }
+.detail-summary-rail i.blue { background: var(--blue-500); }.detail-summary-rail i.emerald { background: var(--emerald-500); }.detail-summary-rail i.amber { background: var(--amber-500); }.detail-summary-rail i.red { background: var(--red-500); }
+.detail-hostline { color: var(--monitor-muted); font-size: 16px; }
+.detail-hostline .region-flag { width: 18px; height: 14px; vertical-align: -2px; }
+.detail-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+@media (min-width: 900px) { .detail-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; } }
+.detail-columns h3 { margin: 0 0 12px; color: var(--t-strong); font-size: 16px; font-weight: 700; }
+.detail-row { display: flex; min-height: 46px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--monitor-border); padding: 10px 0; font-size: 13px; }
+.detail-row span { flex-shrink: 0; color: var(--monitor-muted); }
+.detail-row strong { min-width: 0; color: var(--t-soft); text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .history { border-radius: 12px; border-width: 1px; border-style: solid; padding: 20px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .history-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-bottom-width: 1px; border-bottom-style: solid; padding-bottom: 12px; }
@@ -909,7 +931,7 @@ html, body { overflow-anchor: none; }
 .is-glass .node-monitor-card:hover { border-color: var(--monitor-border-hover); }
 .dark .is-glass .node-monitor-card:hover { border-color: #a9c2ff47; }
 /* the details dialog stays mostly opaque so long charts remain easy to read */
-.is-glass .gemini-modal { background-color: color-mix(in srgb, var(--monitor-page) 82%, transparent); -webkit-backdrop-filter: blur(28px) saturate(160%); backdrop-filter: blur(28px) saturate(160%); }
+.is-glass .node-detail-shell { background-color: color-mix(in srgb, var(--monitor-page) 82%, transparent); -webkit-backdrop-filter: blur(28px) saturate(160%); backdrop-filter: blur(28px) saturate(160%); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .monitor-app.is-glass { --monitor-surface-1: #ffffffe6; --monitor-surface-3: #f7fafeeb; }
   .dark .monitor-app.is-glass { --monitor-surface-1: #121c2ee6; --monitor-surface-3: #0c1524eb; }
