@@ -1,4 +1,4 @@
-# Horizon · Komari 主题
+# Horizon Neo · Komari 主题
 
 高密度、控制台风格的 [Komari Monitor](https://github.com/komari-monitor/komari) 公开状态页主题。一屏俯瞰整个集群：总览、节点卡片、流量周期、延迟探针与历史图表。
 
@@ -23,8 +23,8 @@
 
 ## 安装
 
-1. 到 [Releases](https://github.com/Dowsion-dev/Komari-Theme-Horizon/releases/latest) 下载 `Komari-Theme-Horizon-vX.Y.Z.zip`
-2. Komari 后台 → **设置 → 主题** → 上传 zip → 选中 **Horizon**
+1. 到 [Releases](https://github.com/imrelax/Komari-Theme-Horizon-Neo/releases/latest) 下载 `Komari-Theme-Horizon-Neo-vX.Y.Z.zip`
+2. Komari 后台 → **设置 → 主题** → 上传 zip → 选中 **Horizon Neo**
 3. 登录后打开首页，点击右上角 **⚙ 齿轮** 进入主题设置（也可直接访问 `/?view=theme-manage`）
 
 > 站点在 Cloudflare 等 CDN 后面也没关系：资源地址带版本号（如 `app.css?v=1.4.0`），升级后会自动拿到新文件。

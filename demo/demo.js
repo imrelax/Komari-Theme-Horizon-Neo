@@ -264,7 +264,7 @@
 
   function handle(u, init) {
     var p = u.pathname.replace(/^.*?(\/api\/)/, '/api/'), q = u.searchParams, method = (init && init.method || 'GET').toUpperCase();
-    if (p === '/api/public') return respond(ok({ sitename: 'Horizon', description: 'Horizon theme demo for Komari Monitor', private_site: false, theme: 'horizon', theme_settings: currentSettings(), record_preserve_time: RET_H }));
+    if (p === '/api/public') return respond(ok({ sitename: 'Horizon Neo', description: 'Horizon Neo theme demo for Komari Monitor', private_site: false, theme: 'horizon-neo', theme_settings: currentSettings(), record_preserve_time: RET_H }));
     if (p === '/api/me') return respond({ username: 'demo', logged_in: true });
     if (p === '/api/nodes') return respond(ok(NODES.map(node)));
     if (p === '/api/task/ping') return respond(ok(TASKS.map(function (t, k) {
@@ -316,7 +316,7 @@
   ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (k, i) { window.WebSocket[k] = i; });
 
   // ---- demo ribbon --------------------------------------------------------
-  var REPO = 'https://github.com/Dowsion-dev/Komari-Theme-Horizon';
+  var REPO = 'https://github.com/imrelax/Komari-Theme-Horizon-Neo';
   function ribbon() {
     if (new URLSearchParams(location.search).get('view') === 'theme-manage') return;
     var css = document.createElement('style');

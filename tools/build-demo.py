@@ -9,15 +9,15 @@ import json, pathlib, shutil, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / '_site').resolve()
-REPO = 'https://github.com/Dowsion-dev/Komari-Theme-Horizon'
+REPO = 'https://github.com/imrelax/Komari-Theme-Horizon-Neo'
 VERSION = json.loads((ROOT / 'komari-theme.json').read_text(encoding='utf-8'))['version']
 
 REWRITES = {
     'index.html': [
         ('href="/favicon.svg"', 'href="favicon.svg"'),
         ('"/assets/', '"assets/'),
-        ('<title>Komari Monitor</title>', '<title>Horizon · Komari 主题演示</title>'),
-        ('A simple server monitor tool.', 'Horizon — 高密度控制台风格的 Komari Monitor 主题（演示站，数据为模拟）'),
+        ('<title>Komari Monitor</title>', '<title>Horizon Neo · Komari 主题演示</title>'),
+        ('A simple server monitor tool.', 'Horizon Neo — 高密度控制台风格的 Komari Monitor 主题（演示站，数据为模拟）'),
     ],
     'assets/app.js': [
         ("src=\"/flags/", "src=\"flags/"),
@@ -65,7 +65,7 @@ def main():
     cname = ROOT / 'demo' / 'CNAME'
     if cname.exists() and cname.read_text().strip():
         (OUT / 'CNAME').write_text(cname.read_text().strip() + '\n')
-    print(f'demo site → {OUT} (Horizon v{VERSION})')
+    print(f'demo site → {OUT} (Horizon Neo v{VERSION})')
 
 
 if __name__ == '__main__':

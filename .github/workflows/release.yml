@@ -66,7 +66,7 @@ jobs:
           m = re.search(r'^## ' + re.escape(v) + r'\s*\n(.*?)(?=^## |\Z)', text, re.S | re.M)
           print(m.group(1).strip() if m else 'See CHANGELOG.md')
           print()
-          print('**安装**：Komari 后台 → 设置 → 主题 → 上传 `Komari-Theme-Horizon-v%s.zip`' % v)
+          print('**安装**：Komari 后台 → 设置 → 主题 → 上传 `Komari-Theme-Horizon-Neo-v%s.zip`' % v)
           PY
           cat notes.md
 
@@ -76,10 +76,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.v.outputs.tag }}"
-          ZIP="Komari-Theme-Horizon-${TAG}.zip"
+          ZIP="Komari-Theme-Horizon-Neo-${TAG}.zip"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP" --clobber
             gh release edit "$TAG" --notes-file notes.md
           else
-            gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --title "Horizon $TAG" --notes-file notes.md
+            gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --title "Horizon Neo $TAG" --notes-file notes.md
           fi

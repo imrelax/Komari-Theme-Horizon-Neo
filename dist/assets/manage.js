@@ -9,7 +9,7 @@
 
   window.KHorizonManage = function (page, KC) {
     var S = KC.S, esc = KC.esc, icon = KC.icon;
-    var theme = (S.settings && S.settings.theme) || 'horizon';
+    var theme = (S.settings && S.settings.theme) || 'horizon-neo';
     var saved = KC.normalizeSettings(S.raw);
     var D = clone(saved);
     var ui = { msg: '', err: '', saving: false, nodeQuery: '', nodesOpen: false, importText: '', trafficQuery: '', cal: {} };
@@ -74,7 +74,7 @@
     }
     // live sample: the page itself is previewing the draft fonts through --font-sans / --font-mono
     function fontSample(kind) {
-      return '<div class="m-font-sample' + (kind === 'mono' ? ' mono' : '') + '">' + (kind === 'mono' ? 'CPU 12.5% · 1.2 GB/s · 0123456789 · 延迟 38 ms' : 'Horizon 集群节点 · Cluster Infrastructure Nodes') + '</div>';
+      return '<div class="m-font-sample' + (kind === 'mono' ? ' mono' : '') + '">' + (kind === 'mono' ? 'CPU 12.5% · 1.2 GB/s · 0123456789 · 延迟 38 ms' : 'Horizon Neo 集群节点 · Cluster Infrastructure Nodes') + '</div>';
     }
     function sAppearance() {
       var sansCustom = D.fontSans === 'custom', monoCustom = D.fontMono === 'custom';
@@ -372,7 +372,7 @@
       var y = window.scrollY;
       var active = document.activeElement && document.activeElement.id;
       page.innerHTML = '<div class="manage-root container">' +
-        '<div class="m-masthead"><div><div class="m-kicker big">HORIZON · ' + Z('主题控制台', 'THEME CONSOLE') + langSwitch() + '</div><h1>' + Z('主题设置', 'Theme settings') + '</h1><p>' + Z('集中调整 Horizon 的展示偏好、背景、费用与首页延迟绑定；保存后立即应用到当前站点。', 'Display preferences, background, costs and latency probes for Horizon; saved settings apply to the site right away.') + '</p></div>' +
+        '<div class="m-masthead"><div><div class="m-kicker big">HORIZON NEO · ' + Z('主题控制台', 'THEME CONSOLE') + langSwitch() + '</div><h1>' + Z('主题设置', 'Theme settings') + '</h1><p>' + Z('集中调整 Horizon Neo 的展示偏好、背景、费用与首页延迟绑定；保存后立即应用到当前站点。', 'Display preferences, background, costs and latency probes for Horizon Neo; saved settings apply to the site right away.') + '</p></div>' +
           '<dl class="m-meta"><div><dt>' + Z('主题', 'Theme') + '</dt><dd>' + esc(theme.charAt(0).toUpperCase() + theme.slice(1)) + '</dd></div><div><dt>' + Z('节点', 'Nodes') + '</dt><dd>' + S.allNodes.length + '</dd></div><div><dt>' + Z('Ping 任务', 'Ping tasks') + '</dt><dd>' + S.pingTasks.length + '</dd></div><div><dt>' + Z('单独覆盖', 'Overrides') + '</dt><dd>' + overrideCount() + '</dd></div></dl></div>' +
         '<nav class="m-toc">' + TOC.map(function (x) { return '<a href="#m-' + x[0] + '"><span>' + x[0] + '</span>' + Z(x[1], x[2]) + '</a>'; }).join('') + '</nav>' +
         sAppearance() + sView() + sBackground() + sHome() + sHidden() + sCards() + sTraffic() + sCost() + sLatency() + sAdvanced() +
