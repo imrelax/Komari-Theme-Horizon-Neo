@@ -1,6 +1,8 @@
 name: Demo site
 
 # Rebuilds the GitHub Pages demo (gh-pages branch) whenever the theme or the simulated backend changes.
+# Pages uses Actions deployment so GitHub's legacy Pages workflow (which pins upload-artifact@v4)
+# is not generated for this repository.
 on:
   push:
     branches: [main]
@@ -9,6 +11,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: demo
@@ -32,3 +36,11 @@ jobs:
           git add -A
           git commit -qm "demo: ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Deploy GitHub Pages
+        uses: actions/deploy-pages@v4

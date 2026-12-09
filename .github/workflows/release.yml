@@ -34,7 +34,18 @@ jobs:
           if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "$TAG" ]; then
             echo "::error::Tag ${GITHUB_REF_NAME} does not match komari-theme.json version $VERSION (run tools/bump.py first)"; exit 1
           fi
-          grep -q "?v=$VERSION\"" dist/index.html || { echo "::error::dist/index.html asset ?v= is not $VERSION (run tools/bump.py)"; exit 1; }
+          # Cache-busting suffixes such as 1.10.2-search1 are allowed; the
+          # version at the beginning of every asset query must still match.
+          python3 - "$VERSION" <<'PY'
+          import re, sys
+          from pathlib import Path
+          version = re.escape(sys.argv[1])
+          html = Path('dist/index.html').read_text(encoding='utf-8')
+          refs = re.findall(r'''(?:src|href)=["'][^"']+\?v=([^&"']+)''', html)
+          if not refs or any(not re.fullmatch(version + r'(?:[-.][A-Za-z0-9._-]+)?', ref) for ref in refs):
+              print(f"::error::dist/index.html asset versions do not match {sys.argv[1]} (run tools/bump.py)")
+              raise SystemExit(1)
+          PY
           if gh release view "$TAG" >/dev/null 2>&1 && [ "${GITHUB_REF_TYPE}" != "tag" ]; then
             echo "Release $TAG already exists — nothing to do."; echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
