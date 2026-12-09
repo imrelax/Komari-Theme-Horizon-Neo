@@ -2,7 +2,11 @@
 
 ## 1.10.2
 
-- Fork 版本更名为 Horizon Neo，使用独立主题标识 `horizon-neo`，避免与原版主题冲突
+- Fork 版本更名为 **Horizon Neo**，使用独立主题标识 `horizon-neo`
+- 节点详情升级为完整详情页，支持通过节点 UUID 直达，以及浏览器前进 / 后退；新增服务器资源概览、系统硬件与运行连接信息
+- 顶部栏新增服务器名称即时搜索
+- 页脚版权后增加 Horizon Neo 名称与项目链接；更新 README 功能说明和浅色 / 深色主题对照预览图
+- 修复发布流程对资源缓存版本后缀的校验；GitHub Pages 改用 Actions 部署，并升级相关 Action 到 Node.js 24
 
 ## 1.10.1
 
