@@ -58,7 +58,7 @@
       return '<select class="m-input" data-k="' + key + '" data-type="text">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(D[key]) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
     }
     function section(no, kicker, title, desc, body, side) {
-      return '<section class="m-card monitor-surface-primary" id="m-' + no + '"><div class="m-card-h"><div><div class="m-kicker"><span>' + no + '</span>' + kicker + '</div><h2>' + title + '</h2><p>' + desc + '</p></div>' + (side ? '<div class="m-side">' + side + '</div>' : '') + '</div>' + body + '</section>';
+      return '<section class="m-card monitor-surface-primary" id="m-' + no + '" tabindex="-1"><div class="m-card-h"><div><div class="m-kicker"><span>' + no + '</span>' + kicker + '</div><h2>' + title + '</h2><p>' + desc + '</p></div>' + (side ? '<div class="m-side">' + side + '</div>' : '') + '</div>' + body + '</section>';
     }
     function sub(title, desc, body) {
       return '<div class="m-sub monitor-surface-secondary"><div class="m-sub-h"><b>' + title + '</b>' + (desc ? '<small>' + desc + '</small>' : '') + '</div>' + body + '</div>';
@@ -450,6 +450,18 @@
     });
     page.addEventListener('click', function (e) {
       var t = e.target;
+      var sectionLink = t.closest('.m-toc a[href^="#m-"]');
+      if (sectionLink) {
+        e.preventDefault();
+        var sectionId = sectionLink.getAttribute('href').slice(1);
+        var sectionTarget = document.getElementById(sectionId);
+        if (sectionTarget) {
+          if (location.hash !== '#' + sectionId) history.pushState({}, '', location.pathname + location.search + '#' + sectionId);
+          sectionTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          sectionTarget.focus({ preventScroll: true });
+        }
+        return;
+      }
       var ml = t.closest('[data-mlang]');
       if (ml) { KC.setLang(ml.dataset.mlang); return; }
       var sg = t.closest('[data-seg]');

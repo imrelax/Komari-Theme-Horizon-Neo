@@ -631,7 +631,15 @@
       var card = e.target.closest && e.target.closest('.node-monitor-card');
       if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openModal(card.dataset.uuid); }
     });
-    window.addEventListener('popstate', function () { renderRoute(); });
+    window.addEventListener('popstate', function () {
+      if (new URLSearchParams(location.search).get('view') === 'theme-manage') {
+        var sectionId = decodeURIComponent(location.hash.replace(/^#/, ''));
+        var sectionTarget = sectionId && document.getElementById(sectionId);
+        if (sectionTarget) requestAnimationFrame(function () { sectionTarget.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        return;
+      }
+      renderRoute();
+    });
   }
 
   function onClick(e) {
@@ -1937,7 +1945,7 @@
       return;
     }
     var sc = document.createElement('script');
-    sc.src = '/assets/manage.js?v=1.10.2';
+    sc.src = '/assets/manage.js?v=1.10.2-settings1';
     sc.onload = function () { window.KHorizonManage(page, KC); };
     sc.onerror = function () { page.innerHTML = '<div class="container"><div class="banner monitor-surface-primary">' + _t('Could not load manage.js', '无法加载 manage.js') + '</div></div>'; };
     document.head.appendChild(sc);
