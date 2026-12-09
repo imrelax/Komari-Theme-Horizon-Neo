@@ -204,6 +204,11 @@ h1, h2, h3, p { font-size: inherit; font-weight: inherit; }
 .brand-slash { font-weight: 300; color: var(--t-faint); }
 .brand-product { border-radius: 4px; border: 1px solid var(--chip-mono-border); background: var(--chip-mono-bg); padding: 2px 6px; font-family: var(--font-mono); font-size: 10px; line-height: 15px; font-weight: 600; letter-spacing: .05em; color: var(--chip-mono-text); }
 .header-actions { display: flex; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 10px; }
+.header-search { display: flex; width: 190px; height: 36px; flex: 0 1 190px; align-items: center; gap: 8px; border: 1px solid var(--monitor-border-nested); border-radius: 8px; padding: 0 10px; color: var(--monitor-muted); background: var(--monitor-control); }
+.header-search svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.header-search input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--t-body); background: transparent; font: 11px/16px var(--font-sans); }
+.header-search input::placeholder { color: var(--monitor-muted); opacity: .8; }
+.header-search:focus-within { border-color: color-mix(in oklab, var(--blue-500) 55%, var(--monitor-border-nested)); box-shadow: 0 0 0 2px color-mix(in oklab, var(--blue-500) 12%, transparent); }
 
 .connection { display: flex; height: 36px; flex-shrink: 0; align-items: center; gap: 6px; border-radius: 8px; border-width: 1px; border-style: solid; padding: 0 10px; font-family: var(--font-mono); font-size: 11px; line-height: 16px; }
 .connection .dot { width: 8px; height: 8px; border-radius: 9999px; background: var(--emerald-500); }
@@ -559,6 +564,7 @@ h1, h2, h3, p { font-size: inherit; font-weight: inherit; }
 .sort-select { gap: 6px; padding-right: 4px; cursor: pointer; justify-content: center; }
 .group-group .filter-btn { min-width: var(--gw, 32px); }
 @media (max-width: 720px) {
+  .header-search { width: 100%; flex: 1 1 100%; order: 10; }
   /* mobile filter bar: every block starts at the left edge */
   .quick-filters { justify-content: flex-start; }
   .quick-filters > .filter-group { justify-content: flex-start; }

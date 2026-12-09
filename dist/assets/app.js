@@ -347,7 +347,7 @@
     settings: {}, raw: {}, T: normalizeSettings({}), me: { logged_in: false },
     allNodes: [], nodes: [], byId: {}, online: {}, live: {}, wsState: 'connecting',
     pingTasks: [], pings: {},
-    filter: { country: '', group: '' },
+    filter: { country: '', group: '' }, searchQuery: '',
     sort: { field: 'default', dir: 'asc' },
     view: 'standard',
     scheme: 'system',
@@ -508,6 +508,7 @@
               (T.productLabel ? '<span class="brand-slash">/</span><span class="brand-product">' + esc(T.productLabel) + '</span>' : '') +
             '</a>' +
             '<div class="header-actions">' +
+              '<label class="header-search monitor-control" for="node-search" title="' + _t('Search node names', '搜索节点名称') + '">' + icon('search') + '<input type="search" id="node-search" aria-label="' + _t('Search node names', '搜索节点名称') + '" placeholder="' + _t('Search nodes…', '搜索服务器…') + '" value="' + esc(S.searchQuery) + '" autocomplete="off"></label>' +
               '<div class="connection monitor-control' + conn[0] + '" role="status" id="conn"><span class="dot" aria-hidden="true"></span><span class="label">' + conn[1] + '</span><span class="sep" aria-hidden="true">·</span><span class="clock" id="clock">' + clock12(new Date(), true) + '</span></div>' +
               '<div class="color-scheme-toggle" role="group" aria-label="' + _t('Color scheme', '外观') + '">' +
                 [['light', 'sun', _t('Light', '浅色')], ['dark', 'moon', _t('Dark', '深色')], ['system', 'monitor', _t('System', '跟随系统')]].map(function (p) {
@@ -559,6 +560,7 @@
 
   // footer: admin-written content (a small HTML subset, sanitised) with {year} / {sitename} placeholders
   var DEFAULT_FOOTER = 'Powered by <a href="https://github.com/komari-monitor/komari">Komari Monitor</a>';
+  function themeFooter() { return ' · ' + _t('Theme ', '主题 ') + '<a href="https://github.com/imrelax/Komari-Theme-Horizon-Neo">Horizon Neo</a>'; }
   var FOOTER_TAGS = { A: 1, B: 1, STRONG: 1, I: 1, EM: 1, SMALL: 1, SPAN: 1, BR: 1, CODE: 1, IMG: 1, U: 1, S: 1 };
   function sanitizeFooter(html) {
     var tpl = document.createElement('template');
@@ -587,8 +589,9 @@
     var raw = String((S.lang === 'en' && T.footerContentEn.trim() ? T.footerContentEn : T.footerContent) || '').trim();
     var custom = raw ? sanitizeFooter(raw.replace(/\{year\}/g, String(new Date().getFullYear())).replace(/\{sitename\}/g, esc(S.settings.sitename || 'Komari')).replace(/\r?\n/g, '<br>')) : '';
     var plain = custom.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
-    if (custom && /powered by komari monitor/i.test(plain)) return custom;
-    return (custom ? custom + '<br>' : '') + sanitizeFooter(DEFAULT_FOOTER);
+    var theme = sanitizeFooter(themeFooter());
+    if (custom && /powered by komari monitor/i.test(plain)) return custom + (/(Horizon Neo|Komari-Theme-Horizon-Neo)/i.test(plain) ? '' : theme);
+    return (custom ? custom + '<br>' : '') + sanitizeFooter(DEFAULT_FOOTER) + theme;
   }
 
   // small floating tooltip for elements with data-tip (probe cells); native titles are too slow / tiny there
@@ -611,6 +614,12 @@
   function bindEvents() {
     var root = $('#root');
     root.addEventListener('click', onClick);
+    root.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'node-search') {
+        S.searchQuery = e.target.value.trim().toLocaleLowerCase();
+        renderGrid();
+      }
+    });
     root.addEventListener('change', function (e) {
       if (e.target.id === 'sort-field') {
         S.sort.field = e.target.value; S.sort.dir = SORT_NATURAL[S.sort.field] || 'desc';
@@ -688,6 +697,7 @@
   }
   function visibleNodes() {
     var list = S.nodes.filter(function (n) {
+      if (S.searchQuery && String(n.name || '').toLocaleLowerCase().indexOf(S.searchQuery) < 0) return false;
       if (S.filter.country && regionCode(n.region) !== S.filter.country && (n.region || '') !== S.filter.country) return false;
       if (S.filter.group && (n.group || '') !== S.filter.group) return false;
       return true;
