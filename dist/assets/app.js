@@ -907,9 +907,12 @@
     var nodes = visibleNodes();
     var total = nodes.length, online = 0, cores = 0, cpuSum = 0, cpuN = 0;
     var memU = 0, memT = 0, diskU = 0, diskT = 0, rx = 0, tx = 0, tin = 0, tout = 0;
+    var countryRegions = {};
     var base = String(T.baseCurrency || 'USD').toUpperCase(), value = 0;
     nodes.forEach(function (n) {
       var r = rep(n.uuid), on = isOnline(n.uuid);
+      var countryCode = regionCode(n.region);
+      if (countryCode && !countryRegions[countryCode]) countryRegions[countryCode] = n.region;
       if (on) online++;
       if (r && on) {
         cores += num(r.cpu && r.cpu.cores) || num(n.cpu_cores);
@@ -936,6 +939,14 @@
     panels.push(panel(_t('Cluster Status', '集群状态'), '<span class="dot" style="background:' + (online === total && total ? 'var(--emerald-500)' : online ? 'var(--amber-500)' : 'var(--red-500)') + '"></span>',
       '<div class="stat-main"><span class="stat-value">' + online + '</span><span class="stat-unit xs">/ ' + total + _t(' Online', ' 在线') + '</span></div>' +
       '<div class="stat-foot' + healthCls + '">' + icon(health >= 100 ? 'shield-check' : 'triangle-alert') + '<span>' + healthTxt + '</span></div>'));
+    var countryCodes = Object.keys(countryRegions).sort();
+    var countryLabels = countryCodes.map(function (code) { return regionLabel(countryRegions[code]); });
+    var countryFlags = countryCodes.slice(0, 5).map(function (code) { return flagImg(countryRegions[code]); }).join('') +
+      (countryCodes.length > 5 ? '<span class="country-more">+' + (countryCodes.length - 5) + '</span>' : '');
+    panels.push(panel(_t('Countries', '点亮国家'), '<span class="dot" style="background:var(--blue-500)"></span>',
+      '<div class="stat-main"><span class="stat-value">' + countryCodes.length + '</span><span class="stat-unit xs">' + _t('countries', '个国家') + '</span></div>' +
+      '<div class="stat-foot country-flags" title="' + esc(countryLabels.join(', ') || _t('No country data', '未设置国家信息')) + '">' +
+        (countryFlags || '<span>' + _t('No country data', '未设置国家信息') + '</span>') + '</div>'));
     panels.push(panel(_t('Compute Load', '计算负载'), '<span class="meta">' + cores + ' vCPUs</span>',
       '<div class="stat-main"><span class="stat-value">' + fmtPct(cpuAvg) + '</span><span class="stat-unit">' + _t('Avg', '平均') + '</span></div>' +
       '<div class="stat-bar monitor-rail"><div class="g-blue" style="width:' + cpuAvg + '%"></div></div>'));
