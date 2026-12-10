@@ -1613,10 +1613,11 @@
     m.range = h; m.loading = true; m.hover = null;
     renderModalCharts();
     var uuid = m.uuid;
+    var n = S.byId[uuid] || {};
     api.load(uuid, h).then(function (res) {
       if (!S.modal || S.modal.uuid !== uuid || S.modal.range !== h) return;
       var recs = (res && res.records || []).map(function (r) {
-        return { t: new Date(r.time).getTime(), cpu: num(r.cpu), ram: num(r.ram), ramT: num(r.ram_total), disk: num(r.disk), diskT: num(r.disk_total), rx: num(r.net_in), tx: num(r.net_out), load: num(r.load) };
+        return { t: new Date(r.time).getTime(), cpu: num(r.cpu), ram: num(r.ram), ramT: num(r.ram_total) || num(n.mem_total), disk: num(r.disk), diskT: num(r.disk_total) || num(n.disk_total), rx: num(r.net_in), tx: num(r.net_out), load: num(r.load) };
       }).sort(function (a, b) { return a.t - b.t; });
       S.modal.records = downsample(recs, 360); S.modal.loading = false; renderModalCharts();
     }).catch(function () { if (!S.modal) return; S.modal.records = []; S.modal.loading = false; renderModalCharts(); });
@@ -1708,6 +1709,17 @@
     s += '<g id="hist-cursor"></g></svg>';
     vp.innerHTML = s;
     var svg = $('#hist-svg');
+    var tip = document.createElement('div');
+    tip.className = 'history-point-tooltip'; tip.id = 'hist-tooltip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
+    vp.appendChild(tip);
+    var pinned = false;
+    function showTooltip(clientX, clientY) {
+      tip.textContent = readoutText(def, recs[S.modal.hover], S.modal.metric); tip.hidden = false;
+      var rect = vp.getBoundingClientRect(), left = clientX - rect.left + 12, top = clientY - rect.top - tip.offsetHeight - 12;
+      left = clamp(left, 8, Math.max(8, vp.clientWidth - tip.offsetWidth - 8));
+      top = clamp(top, 8, Math.max(8, vp.clientHeight - tip.offsetHeight - 8));
+      tip.style.left = left + 'px'; tip.style.top = top + 'px';
+    }
     function setIdx(k) {
       S.modal.hover = k;
       var r = recs[k], x = xs(r.t);
@@ -1715,14 +1727,19 @@
       def.series.forEach(function (se) { c += '<circle cx="' + x + '" cy="' + ys(se.get(r)) + '" r="3.5" fill="' + se.color + '" class="svg-dot-stroke" stroke-width="1.5"/>'; });
       $('#hist-cursor').innerHTML = c;
       $('#hist-out').textContent = readoutText(def, r, S.modal.metric);
+      if (!tip.hidden) tip.textContent = readoutText(def, r, S.modal.metric);
     }
     function nearest(clientX) {
       var rect = svg.getBoundingClientRect(), x = (clientX - rect.left) / rect.width * W, best = 0, bd = Infinity;
       for (var k = 0; k < n; k++) { var d = Math.abs(xs(recs[k].t) - x); if (d < bd) { bd = d; best = k; } }
       return best;
     }
-    svg.addEventListener('pointermove', function (e) { setIdx(nearest(e.clientX)); });
-    svg.addEventListener('pointerleave', function () { S.modal.hover = null; $('#hist-cursor').innerHTML = ''; $('#hist-out').textContent = readoutText(def, recs[n - 1], S.modal.metric); });
+    svg.addEventListener('pointermove', function (e) { pinned = false; setIdx(nearest(e.clientX)); showTooltip(e.clientX, e.clientY); });
+    svg.addEventListener('click', function (e) { setIdx(nearest(e.clientX)); pinned = true; showTooltip(e.clientX, e.clientY); });
+    svg.addEventListener('pointerleave', function () {
+      if (pinned) return;
+      S.modal.hover = null; $('#hist-cursor').innerHTML = ''; $('#hist-out').textContent = readoutText(def, recs[n - 1], S.modal.metric); tip.hidden = true;
+    });
     svg.addEventListener('keydown', function (e) {
       var k = S.modal.hover == null ? n - 1 : S.modal.hover;
       if (e.key === 'ArrowLeft') k = Math.max(0, k - 1); else if (e.key === 'ArrowRight') k = Math.min(n - 1, k + 1);
@@ -1956,7 +1973,7 @@
       return;
     }
     var sc = document.createElement('script');
-    sc.src = '/assets/manage.js?v=1.10.3';
+    sc.src = '/assets/manage.js?v=1.10.4';
     sc.onload = function () { window.KHorizonManage(page, KC); };
     sc.onerror = function () { page.innerHTML = '<div class="container"><div class="banner monitor-surface-primary">' + _t('Could not load manage.js', '无法加载 manage.js') + '</div></div>'; };
     document.head.appendChild(sc);
