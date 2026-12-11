@@ -518,6 +518,16 @@
               (T.showLanguageToggle ? langToggle() : '') +
               (S.me.logged_in ? '<a href="/?view=theme-manage" class="icon-btn monitor-control monitor-hover" title="' + _t('Theme settings', '主题设置') + '" aria-label="' + _t('Theme settings', '主题设置') + '">' + icon('settings') + '</a>' : '') +
               (showAdmin ? '<a href="/admin" class="control-room" id="admin-link">' + (S.me.logged_in ? _t('Admin Panel', '控制台') : _t('Admin Login', '后台登录')) + icon('arrow-right') + '</a>' : '') +
+              '<div class="mobile-quick-actions">' +
+                '<span class="mobile-connection-indicator' + conn[0] + '" role="status" aria-label="' + conn[1] + '" title="' + conn[1] + '">' + icon('activity') + '</span>' +
+                (T.showLanguageToggle ? '<button type="button" class="mobile-quick-btn monitor-control" data-mobile-lang title="' + _t('Switch language', '切换语言') + '" aria-label="' + _t('Switch language', '切换语言') + '">' + icon('languages') + '</button>' : '') +
+                '<button type="button" class="mobile-quick-btn monitor-control" data-mobile-scheme title="' + _t('Change appearance', '切换外观') + '" aria-label="' + _t('Change appearance', '切换外观') + '">' + icon('sun-moon') + '</button>' +
+                '<button type="button" class="mobile-quick-btn monitor-control" data-mobile-menu aria-controls="mobile-menu" aria-expanded="false" title="' + _t('More options', '更多功能') + '" aria-label="' + _t('More options', '更多功能') + '">' + icon('menu') + '</button>' +
+              '</div>' +
+              '<nav class="mobile-header-menu monitor-surface-primary" id="mobile-menu" hidden>' +
+                (S.me.logged_in ? '<a href="/?view=theme-manage" class="mobile-header-link">' + icon('settings') + '<span>' + _t('Theme settings', '主题设置') + '</span></a>' : '') +
+                (showAdmin ? '<a href="/admin" class="mobile-header-link">' + icon('shield-check') + '<span>' + (S.me.logged_in ? _t('Admin Panel', '控制台') : _t('Admin Login', '后台登录')) + '</span></a>' : '') +
+              '</nav>' +
             '</div>' +
           '</div>';
   }
@@ -645,6 +655,17 @@
   function onClick(e) {
     var t = e.target;
     if (t.closest('.manage-root')) return; // the settings page handles its own clicks
+    var mobileMenu = $('#mobile-menu'), mobileMenuButton = $('[data-mobile-menu]');
+    if (mobileMenu && !t.closest('#mobile-menu') && !t.closest('[data-mobile-menu]')) { mobileMenu.hidden = true; if (mobileMenuButton) mobileMenuButton.setAttribute('aria-expanded', 'false'); }
+    var mobileLang = t.closest('[data-mobile-lang]');
+    if (mobileLang) { setLang(S.lang === 'zh' ? 'en' : 'zh'); return; }
+    var mobileScheme = t.closest('[data-mobile-scheme]');
+    if (mobileScheme) {
+      var schemes = ['light', 'dark', 'system'], nextScheme = (schemes.indexOf(S.scheme) + 1) % schemes.length;
+      S.scheme = schemes[nextScheme]; lsSet(SCHEME_KEY, S.scheme); applyScheme(); return;
+    }
+    var mobileMenuToggle = t.closest('[data-mobile-menu]');
+    if (mobileMenuToggle && mobileMenu) { mobileMenu.hidden = !mobileMenu.hidden; mobileMenuToggle.setAttribute('aria-expanded', String(!mobileMenu.hidden)); return; }
     var b = t.closest('[data-scheme]');
     if (b) { S.scheme = b.dataset.scheme; lsSet(SCHEME_KEY, S.scheme); applyScheme(); return; }
     var lg = t.closest('[data-lang]');
@@ -1425,7 +1446,14 @@
     var el = $('#conn'); if (!el) return;
     el.classList.toggle('is-connecting', state === 'connecting');
     el.classList.toggle('is-offline', state === 'offline');
-    $('.label', el).textContent = state === 'live' ? _t('Live Stream', '实时连接') : state === 'offline' ? _t('Reconnecting', '重新连接') : _t('Connecting', '连接中');
+    var label = state === 'live' ? _t('Live Stream', '实时连接') : state === 'offline' ? _t('Reconnecting', '重新连接') : _t('Connecting', '连接中');
+    $('.label', el).textContent = label;
+    var mobile = $('.mobile-connection-indicator');
+    if (mobile) {
+      mobile.classList.toggle('is-connecting', state === 'connecting');
+      mobile.classList.toggle('is-offline', state === 'offline');
+      mobile.setAttribute('aria-label', label); mobile.title = label;
+    }
   }
   function connect() {
     var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
