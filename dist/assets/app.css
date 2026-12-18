@@ -453,6 +453,9 @@ h1, h2, h3, p { font-size: inherit; font-weight: inherit; }
 .detail-summary-rail i.blue { background: var(--blue-500); }.detail-summary-rail i.emerald { background: var(--emerald-500); }.detail-summary-rail i.amber { background: var(--amber-500); }.detail-summary-rail i.red { background: var(--red-500); }
 .detail-hostline { color: var(--monitor-muted); font-size: 16px; }
 .detail-hostline .region-flag { width: 18px; height: 14px; vertical-align: -2px; }
+.public-remark { border: 1px solid var(--monitor-border); border-radius: 12px; padding: 14px 16px; background: var(--monitor-surface-3); }
+.public-remark h3 { margin: 0 0 6px; color: var(--t-soft); font-size: 12px; font-weight: 600; }
+.public-remark p { color: var(--t-strong); font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .detail-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 @media (min-width: 900px) { .detail-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; } }
 .detail-columns h3 { margin: 0 0 12px; color: var(--t-strong); font-size: 16px; font-weight: 700; }
@@ -579,6 +582,7 @@ h1, h2, h3, p { font-size: inherit; font-weight: inherit; }
   .header-actions > .icon-btn, .header-actions > .control-room { display: none; }
   .mobile-quick-actions { grid-area: quick; display: flex; align-items: center; gap: 4px; }
   .mobile-quick-btn { display: flex; width: 32px; height: 32px; flex: 0 0 32px; align-items: center; justify-content: center; border: 1px solid var(--monitor-border-nested); border-radius: 8px; color: var(--monitor-muted); }
+  .mobile-quick-actions button { width: 40px; height: 40px; flex-basis: 40px; }
   .mobile-quick-btn svg { width: 17px; height: 17px; }
   .mobile-quick-btn:hover { color: var(--t-strong); }
   .mobile-connection-indicator { display: flex; width: 32px; height: 32px; flex: 0 0 32px; align-items: center; justify-content: center; border-radius: 8px; background: transparent; color: var(--emerald-500); cursor: default; -webkit-tap-highlight-color: transparent; }
@@ -1006,3 +1010,8 @@ html, body { overflow-anchor: none; }
 .node-offline-badge svg { width: 12px; height: 12px; }
 .node-offline-badge i { font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: .8; }
 .node-offline-badge i::before { content: "·"; margin-right: 5px; }
+
+.status-dot.pending { background: var(--monitor-muted); }
+.detail-columns button[aria-expanded="false"] ~ .detail-row { display: none; }
+.detail-columns button[aria-expanded]::after { content: "▾"; }
+.detail-columns button[aria-expanded="true"]::after { content: "▴"; }

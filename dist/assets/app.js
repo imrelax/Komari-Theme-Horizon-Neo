@@ -680,6 +680,13 @@
     var f = t.closest('[data-filter]');
     if (f) { var kind = f.dataset.filter, val = f.dataset.value; S.filter[kind] = S.filter[kind] === val ? '' : val; renderAll(); return; }
     if (t.closest('[data-close]')) { closeDetails(); return; }
+    var group = t.closest('[data-detail-group]');
+    if (group && S.modal) {
+      var key = group.dataset.detailGroup;
+      S.modal[key] = !S.modal[key];
+      renderNodeDetails();
+      return;
+    }
     var mm = t.closest('[data-metric]');
     if (mm && S.modal) { S.modal.metric = mm.dataset.metric; S.modal.hover = null; renderModalCharts(); return; }
     var rr = t.closest('[data-range]');
@@ -1435,7 +1442,7 @@
     fn();
     if (anchor && anchor.isConnected) { var d = anchor.getBoundingClientRect().top - before; if (Math.abs(d) >= 1) window.scrollBy(0, d); }
   }
-  function renderAll() { withAnchor(function () { renderStats(); renderFilters(); renderGrid(); }); if (S.modal) { renderModalHead(); renderNodeDetails(); } }
+  function renderAll() { withAnchor(function () { renderStats(); renderFilters(); renderGrid(); }); if (S.modal) { renderModalHead(); renderNodeDetails(); renderIncident(); } }
 
   // ---------------------------------------------------------------
   // live data
@@ -1443,6 +1450,7 @@
   var ws = null, wsTimer = null, retry = 0;
   function setConn(state) {
     S.wsState = state;
+    if (S.modal && state !== 'live') { renderModalHead(); renderIncident(); }
     var el = $('#conn'); if (!el) return;
     el.classList.toggle('is-connecting', state === 'connecting');
     el.classList.toggle('is-offline', state === 'offline');
@@ -1541,7 +1549,11 @@
   function renderRoute() {
     var uuid = new URLSearchParams(location.search).get('node');
     if (uuid && S.byId[uuid]) { if (!S.modal || S.modal.uuid !== uuid) openModal(uuid, false); return; }
-    if (S.modal) { S.modal = null; $('#page').innerHTML = dashboardMarkup(); cardCache = {}; renderAll(); return; }
+    S.modal = null;
+    if (uuid) {
+      $('#page').innerHTML = '<div class="container node-detail-page"><p class="banner monitor-surface-primary">' + _t('Node unavailable', '节点不存在或当前不可见') + '</p><button class="detail-back monitor-control" data-close>' + _t('Back to nodes', '返回节点列表') + '</button></div>';
+      return;
+    }
     $('#page').innerHTML = dashboardMarkup(); cardCache = {};
     renderAll();
   }
@@ -1565,7 +1577,7 @@
         '<section class="node-details-block" id="node-details"></section>' +
         '<section class="history monitor-surface-secondary" aria-busy="true" id="history"></section>' +
         '<section class="latency-probe-chart stack-3" id="probes" aria-labelledby="probe-h"></section>' +
-        '<section class="stack-3"><div class="section-h"><h3>' + _t('Incident &amp; Heartbeat Log', '事件与心跳日志') + '</h3></div><div id="incident"></div></section>' +
+        '<section class="stack-3"><div class="section-h"><h3>' + _t('Node status', '节点状态') + '</h3></div><div id="incident"></div></section>' +
       '</div></div></div>';
     renderModalHead(); renderNodeDetails(); renderModalCharts(); renderProbeChart(); renderIncident();
     window.scrollTo(0, 0);
@@ -1575,21 +1587,22 @@
   function renderModalHead() {
     var m = S.modal; if (!m) return;
     var n = S.byId[m.uuid]; if (!n) return;
-    var on = isOnline(m.uuid), parts = [];
+    var pending = S.wsState !== 'live', on = isOnline(m.uuid), parts = [];
     if (n.region) parts.push(flagImg(n.region) + ' ' + esc(regionLabel(n.region)));
     if (n.arch) parts.push(esc(n.arch));
     var head = $('#modal-head'); if (!head) return;
     setHTML(head,
       '<div class="modal-ident"><div class="modal-os monitor-chip">' + osIcon(n.os, true) + '</div><div style="min-width:0">' +
-        '<div class="modal-title-row"><h2 id="modal-title">' + esc(n.name) + '</h2><span class="status-dot' + (on ? '' : ' off') + '" aria-label="' + (on ? _t('Online', '在线') : _t('Offline', '离线')) + '"></span></div>' +
+        '<div class="modal-title-row"><h2 id="modal-title">' + esc(n.name) + '</h2><span class="status-dot' + (pending ? ' pending' : on ? '' : ' off') + '" aria-label="' + (pending ? _t('Waiting for status', '正在获取状态') : on ? _t('Online', '在线') : _t('Offline', '离线')) + '"></span></div>' +
         '<p class="modal-sub">' + parts.join(' · ') + '</p>' +
       '</div></div>' +
       '<button type="button" data-close aria-label="' + _t('Back to nodes', '返回节点列表') + '" class="detail-back monitor-control monitor-hover">' + icon('arrow-left') + '<span>' + _t('Back to nodes', '返回节点列表') + '</span></button>');
   }
   function renderIncident() {
-    var n = S.byId[S.modal.uuid], html = '';
-    if (n && n.public_remark) html += '<div class="remark monitor-surface-secondary" style="margin-bottom:12px">' + esc(n.public_remark) + '</div>';
-    html += '<p class="log-empty monitor-surface-secondary">' + (isOnline(S.modal.uuid) ? _t('No public alert events', '暂无公开告警事件') : _t('Node is currently offline — last report ', '节点当前离线 — 最后上报 ') + lastSeen(S.modal.uuid)) + '</p>';
+    var uuid = S.modal.uuid;
+    var label = S.wsState !== 'live' ? _t('Waiting for status', '正在获取状态') :
+      (isOnline(uuid) ? _t('Online', '在线') : _t('Offline', '离线')) + ' · ' + _t('Last report ', '最后上报 ') + lastSeen(uuid);
+    var html = '<p class="log-empty monitor-surface-secondary">' + esc(label) + '</p>';
     setHTML($('#incident'), html);
   }
   function detailRow(label, value) { return '<div class="detail-row"><span>' + label + '</span><strong>' + value + '</strong></div>'; }
@@ -1602,18 +1615,32 @@
     var diskT = num(disk.total) || num(n.disk_total), diskU = num(disk.used), memPct = pct(memU, memT), diskPct = pct(diskU, diskT);
     var rx = num(net.down), tx = num(net.up), netRate = rx + tx;
     var cards = [
-      { label: _t('CPU usage', 'CPU 使用率'), value: fmtPct(num(cpu.usage)), sub: (cores || '—') + ' ' + _t('cores', '核处理器'), pct: num(cpu.usage), color: 'blue' },
-      { label: _t('Memory used', '内存用量'), value: bytesPrecise(memU), sub: bytesTotal(memT) + ' ' + _t('total', '总量'), pct: memPct, color: 'emerald' },
-      { label: _t('Disk used', '磁盘用量'), value: bytesPrecise(diskU), sub: bytesTotal(diskT) + ' ' + _t('total', '总量'), pct: diskPct, color: diskPct >= 80 ? 'red' : 'amber' },
-      { label: _t('Network rate', '网络速率'), value: speed(netRate), sub: '↓ ' + speed(rx) + '　↑ ' + speed(tx), pct: null, color: 'indigo' }
+      { sampled: cpu.usage != null, label: _t('CPU usage', 'CPU 使用率'), value: fmtPct(num(cpu.usage)), sub: (cores || '—') + ' ' + _t('cores', '核处理器'), pct: num(cpu.usage), color: 'blue' },
+      { sampled: ram.used != null, label: _t('Memory used', '内存用量'), value: bytesPrecise(memU), sub: bytesTotal(memT) + ' ' + _t('total', '总量'), pct: memPct, color: 'emerald' },
+      { sampled: disk.used != null, label: _t('Disk used', '磁盘用量'), value: bytesPrecise(diskU), sub: bytesTotal(diskT) + ' ' + _t('total', '总量'), pct: diskPct, color: diskPct >= 80 ? 'red' : 'amber' },
+      { sampled: net.down != null && net.up != null, label: _t('Network rate', '网络速率'), value: speed(netRate), sub: '↓ ' + speed(rx) + '　↑ ' + speed(tx), pct: null, color: 'indigo' }
     ];
     var status = function (v) { return v >= 90 ? _t('Critical', '严重') : v >= 75 ? _t('High', '偏高') : _t('Normal', '正常'); };
     var html = '<div class="detail-summary-grid">' + cards.map(function (c) {
+      if (!c.sampled) {
+        c.value = '—';
+        c.sub = _t('No sample', '暂无采样');
+        c.pct = null;
+      }
       return '<article class="detail-summary-card"><span class="detail-summary-label">' + c.label + '</span><strong class="detail-summary-value">' + c.value + '</strong><span class="detail-summary-sub">' + c.sub + '</span>' +
         (c.pct == null ? '' : '<span class="detail-summary-status ' + c.color + '">' + fmtPct(c.pct) + ' · ' + status(c.pct) + '</span><div class="detail-summary-rail"><i class="' + c.color + '" style="width:' + clamp(c.pct, 0, 100) + '%"></i></div>') + '</article>';
     }).join('') + '</div>';
     var host = (n.region ? flagImg(n.region) + ' ' + esc(regionLabel(n.region)) + ' · ' : '') + esc(n.os || _t('Unknown OS', '未知系统')) + ' · ' + esc(n.arch || '—');
-    html += '<div class="detail-hostline">' + host + '</div><div class="detail-columns"><section><h3>' + _t('System &amp; hardware', '系统与硬件') + '</h3>' +
+    html += '<div class="detail-hostline">' + host + '</div>';
+    if (typeof n.public_remark === 'string' && n.public_remark.trim()) {
+      html += '<aside class="public-remark monitor-surface-secondary"><h3>' + _t('Public note', '公开备注') + '</h3><p>' + esc(n.public_remark) + '</p></aside>';
+    }
+    var compact = window.matchMedia('(max-width: 639px)').matches;
+    function groupStart(key, title) {
+      if (!compact) return '<section><h3>' + title + '</h3>';
+      return '<section><button type="button" class="detail-back monitor-control" data-detail-group="' + key + '" aria-expanded="' + !!m[key] + '">' + title + '</button>';
+    }
+    html += '<div class="detail-columns">' + groupStart('hardwareOpen', _t('System &amp; hardware', '系统与硬件')) +
       detailRow(_t('Processor', '处理器'), esc(n.cpu_name || cpu.name || '—')) +
       detailRow(_t('Cores / architecture', '核心 / 架构'), esc((cores || '—') + ' / ' + (n.arch || cpu.arch || '—'))) +
       detailRow(_t('Operating system', '操作系统'), esc(n.os || '—')) +
@@ -1622,7 +1649,7 @@
       detailRow(_t('Physical memory', '物理内存'), bytesPrecise(memT)) +
       detailRow(_t('Disk capacity', '磁盘容量'), bytesPrecise(diskT)) +
       detailRow(_t('Swap', '交换空间'), bytesPrecise(num(swap.used)) + ' / ' + bytesPrecise(num(swap.total) || num(n.swap_total))) +
-      detailRow('GPU', esc(n.gpu_name || _t('Not reported', '未上报 GPU 信息'))) + '</section><section><h3>' + _t('Runtime &amp; connections', '运行与连接') + '</h3>' +
+      detailRow('GPU', esc(n.gpu_name || _t('Not reported', '未上报 GPU 信息'))) + '</section>' + groupStart('runtimeOpen', _t('Runtime &amp; connections', '运行与连接')) +
       detailRow(_t('Uptime', '运行时间'), esc(uptime(r.uptime) || '—')) +
       detailRow(_t('Load · 1 / 5 / 15 min', '负载 · 1 / 5 / 15 分钟'), [load.load1, load.load5, load.load15].map(function (v) { return num(v).toFixed(2); }).join(' / ')) +
       detailRow(_t('Processes', '进程数'), r.process == null ? '—' : String(num(r.process))) +
@@ -1638,17 +1665,20 @@
 
   function setHistoryRange(h) {
     var m = S.modal; if (!m) return;
+    var request = {};
+    m.historyRequest = request;
+    m.historyRequestFailed = false;
     m.range = h; m.loading = true; m.hover = null;
     renderModalCharts();
     var uuid = m.uuid;
     var n = S.byId[uuid] || {};
     api.load(uuid, h).then(function (res) {
-      if (!S.modal || S.modal.uuid !== uuid || S.modal.range !== h) return;
+      if (S.modal !== m || m.historyRequest !== request) return;
       var recs = (res && res.records || []).map(function (r) {
         return { t: new Date(r.time).getTime(), cpu: num(r.cpu), ram: num(r.ram), ramT: num(r.ram_total) || num(n.mem_total), disk: num(r.disk), diskT: num(r.disk_total) || num(n.disk_total), rx: num(r.net_in), tx: num(r.net_out), load: num(r.load) };
       }).sort(function (a, b) { return a.t - b.t; });
       S.modal.records = downsample(recs, 360); S.modal.loading = false; renderModalCharts();
-    }).catch(function () { if (!S.modal) return; S.modal.records = []; S.modal.loading = false; renderModalCharts(); });
+    }).catch(function () { if (S.modal !== m || m.historyRequest !== request) return; m.historyRequestFailed = true; S.modal.records = []; S.modal.loading = false; renderModalCharts(); });
   }
   function downsample(arr, max) {
     if (arr.length <= max) return arr;
@@ -1690,7 +1720,7 @@
       '</div><div class="range" role="group" aria-label="' + _t('History range', '时间范围') + '">' +
         HIST_RANGES.map(function (h) { return '<button type="button" data-range="' + h[0] + '" aria-pressed="' + (m.range === h[0]) + '">' + h[1] + '</button>'; }).join('') +
       '</div></div>';
-    var body = m.loading && !recs.length ? '<div class="chart-empty">' + _t('Loading telemetry…', '正在加载数据…') + '</div>' : !recs.length ? '<div class="chart-empty">' + _t('No history recorded for this range', '该时间范围内没有记录') + '</div>' : null;
+    var body = m.historyRequestFailed ? '<div class="chart-empty"><button class="detail-back monitor-control" data-range="' + m.range + '">' + _t('Load failed · Retry', '加载失败，点击重试') + '</button></div>' : m.loading ? '<div class="chart-empty">' + _t('Loading telemetry…', '正在加载数据…') + '</div>' : !recs.length ? '<div class="chart-empty">' + _t('No history recorded for this range', '该时间范围内没有记录') + '</div>' : null;
     var idx = m.hover == null ? recs.length - 1 : m.hover;
     var readout = recs.length ? readoutText(def, recs[idx], m.metric) : '—';
     box.innerHTML = top + '<div class="chart-block"><div class="chart-top"><span class="t">' + icon('zap') + esc(def.title) + _t(' Performance Horizon', ' 历史走势') + '</span>' +
@@ -1780,11 +1810,14 @@
   // ---- probes (with packet-loss dashed lines) ----
   function setProbeRange(h) {
     var m = S.modal; if (!m) return;
+    var request = {};
+    m.probeRequest = request;
+    m.probeRequestFailed = false;
     m.prange = h; m.ploading = true; m.phover = null;
     renderProbeChart();
     var uuid = m.uuid;
     api.ping(uuid, h).then(function (res) {
-      if (!S.modal || S.modal.uuid !== uuid || S.modal.prange !== h) return;
+      if (S.modal !== m || m.probeRequest !== request) return;
       var raw = {}, loss = {}, stats = {}, lossSeries = {};
       (res && res.records || []).forEach(function (r) {
         var t = new Date(r.time).getTime();
@@ -1810,7 +1843,7 @@
       S.modal.probe = { by: by, loss: loss, stats: stats, lossSeries: lossSeries, tasks: (res && res.tasks) || [] };
       S.modal.ploading = false;
       renderProbeChart();
-    }).catch(function () { if (S.modal) { S.modal.probe = { by: {}, loss: {}, stats: {}, lossSeries: {}, tasks: [] }; S.modal.ploading = false; renderProbeChart(); } });
+    }).catch(function () { if (S.modal === m && m.probeRequest === request) { m.probeRequestFailed = true; S.modal.probe = { by: {}, loss: {}, stats: {}, lossSeries: {}, tasks: [] }; S.modal.ploading = false; renderProbeChart(); } });
   }
   // "peak shaving": rolling median over 5 successful samples; lost samples stay where they are
   function smoothSeries(data) {
@@ -1862,6 +1895,10 @@
       '<span class="probe-tools-sep" aria-hidden="true"></span>' +
       RANGES.map(function (h) { return '<button type="button" class="obtn' + (m.prange === h[0] ? ' sel' : '') + '" data-prange="' + h[0] + '" aria-pressed="' + (m.prange === h[0]) + '">' + h[1] + '</button>'; }).join('') +
       '</div></div>';
+    if (m.probeRequestFailed || m.ploading) {
+      box.innerHTML = html + '<div class="chart-empty">' + (m.ploading ? _t('Loading…', '正在加载…') : '<button class="detail-back monitor-control" data-prange="' + m.prange + '">' + _t('Load failed · Retry', '加载失败，点击重试') + '</button>') + '</div>';
+      return;
+    }
     if (!tasks.length) { box.innerHTML = html + '<p class="log-empty monitor-surface-secondary">' + _t('No latency probes assigned to this node', '该节点没有分配延迟探测任务') + '</p>'; return; }
     html += '<div class="probe-panel monitor-surface-secondary"><div class="probe-series" role="group" aria-label="' + _t('Probe series', '探测任务') + '">' +
       tasks.map(function (t, i) {
@@ -2001,7 +2038,7 @@
       return;
     }
     var sc = document.createElement('script');
-    sc.src = '/assets/manage.js?v=1.10.5';
+    sc.src = '/assets/manage.js?v=1.10.6';
     sc.onload = function () { window.KHorizonManage(page, KC); };
     sc.onerror = function () { page.innerHTML = '<div class="container"><div class="banner monitor-surface-primary">' + _t('Could not load manage.js', '无法加载 manage.js') + '</div></div>'; };
     document.head.appendChild(sc);
@@ -2033,7 +2070,7 @@
     if (header) { header.innerHTML = headerInner(); $('.monitor-app').style.setProperty('--monitor-header-height', header.offsetHeight + 'px'); }
     if (new URLSearchParams(location.search).get('view') === 'theme-manage') { if (KC.onLang) KC.onLang(); return; }
     var page = $('#page');
-    if (page && $('#grid')) {
+    if (page && (S.modal || $('#grid'))) {
       if (S.modal) { renderModalHead(); renderNodeDetails(); renderModalCharts(); renderProbeChart(); renderIncident(); }
       else { page.innerHTML = dashboardMarkup(); cardCache = {}; renderAll(); }
     }
@@ -2061,10 +2098,7 @@
         setNodes(r[0]);
         S.pingTasks = r[1] || [];
         if (manage) { connect(); loadTraffic(); openManage(); return; }
-        $('#page').innerHTML = dashboardMarkup();
-        renderAll();
-        var initialNode = new URLSearchParams(location.search).get('node');
-        if (initialNode && S.byId[initialNode]) openModal(initialNode, false);
+        renderRoute();
         connect();
         loadPings();
         loadRates();
